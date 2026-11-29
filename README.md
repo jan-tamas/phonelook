@@ -4,26 +4,38 @@
 installed on, each time its owner taps **Allow** on a question it shows, and
 never otherwise.
 
-It is being built so that an AI assistant its owner is talking to can be shown
-what is on the phone ("look at my phone") without the owner taking a
-screenshot and sending it by hand. This first version only proves the capture:
-it keeps the picture on the phone and **has no network permission at all**.
+It exists so that an AI assistant its owner is talking to can be shown what is
+on the phone ("look at my phone") without the owner taking a screenshot and
+sending it by hand. The assistant's side runs on the owner's own server: the
+app is paired with that one server, collects its requests, and sends a picture
+there, and nowhere else, after a tap on Allow.
 
 ## What it does, exactly
 
-1. Something asks for a look. In this version that is the button "Ask me in
-   10 seconds" in the app.
-2. A notification appears: *Take one screenshot?* with **Allow** and **Not now**.
+1. Something asks for a look: the paired server, or the app's own test button.
+   The app listens to the server only while the phone is unlocked with its
+   screen on; locked, it is not connected at all.
+2. A notification appears: *Show your screen to <server>?* with **Allow** and
+   **Not now**.
    From the lock screen, Allow asks for the unlock first. Unanswered for a
    minute, the question goes away and nothing is taken.
 3. One second after a tap on Allow, the screen is captured once, scaled to at
-   most 1 600 px on its long side, and saved as a single file in the app's
-   private storage, replacing the one before.
-4. The app lists what came of each request and shows the last picture. A
-   button deletes both.
+   most 1 600 px on its long side, and sent to the server that asked. A
+   test's picture is not sent anywhere.
+4. The app lists what came of each request and shows the last picture, kept
+   as a single file in its private storage and replaced by the next. A button
+   deletes both.
 
-There is no other path to a capture: no schedule, no remote trigger without
-the tap, no capture in the background.
+There is no other path to a capture: no schedule, no capture in the
+background, and nothing the server can send that takes the place of the tap.
+
+## The server
+
+Any server that speaks the three small routes in [docs/CONTRACT.md](docs/CONTRACT.md):
+a pairing link, a request the phone holds open to collect a question, and a
+route for the answer. The phone always calls the server, never the other way
+round, so the phone needs no open port. Use it over a private network such as
+Tailscale.
 
 ## Why an accessibility service
 
@@ -50,7 +62,8 @@ release file directly or follow the repository with Obtainium. The app is not
 on Google Play.
 
 After installing: open the app, switch on *Phone Look* under Accessibility
-settings, and allow notifications. Android greys out the accessibility switch
+settings, allow notifications, and open your server's pairing link on the
+phone. Android greys out the accessibility switch
 for an app installed outside a store until you choose *Allow restricted
 settings* in the app's App info screen.
 

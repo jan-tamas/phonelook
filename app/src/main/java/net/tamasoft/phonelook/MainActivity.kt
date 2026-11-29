@@ -2,6 +2,7 @@ package net.tamasoft.phonelook
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -16,16 +17,19 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import net.tamasoft.phonelook.core.Server
 
 /**
- * The trial screen: is everything switched on, a button that asks in ten
- * seconds, what came of each request, and the last picture. The picture never
- * leaves this screen: there is nowhere for it to go.
+ * The app's one screen: is everything switched on, which server it is paired
+ * with and whether it is listening, a test button, what came of each request,
+ * and the last picture taken.
  */
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var service: Button
     private lateinit var notices: Button
+    private lateinit var server: TextView
+    private lateinit var unpair: Button
     private lateinit var ask: Button
     private lateinit var results: TextView
     private lateinit var picture: ImageView
@@ -44,9 +48,17 @@ class MainActivity : Activity() {
         notices = button("Allow notifications") {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        ask = button("Ask me in 10 seconds") {
+        server = text(16f)
+        unpair = button("Unpair") {
+            val s = CaptureService.paired(this) ?: return@button
+            AlertDialog.Builder(this).setTitle("Unpair from ${s.host}?")
+                .setMessage("Sessions on that server will no longer be able to ask to see this screen.")
+                .setPositiveButton("Unpair") { _, _ -> CaptureService.pair(this, null); draw() }
+                .setNegativeButton("Cancel", null).show()
+        }
+        ask = button("Test: ask me in 10 seconds") {
             CaptureService.instance?.askIn(10_000)
-            status.text = "Go to the screen you want looked at. The question comes in 10 seconds."
+            status.text = "Go to the screen you want looked at. The question comes in 10 seconds. A test's picture stays on the phone."
         }
         results = text(14f)
         picture = ImageView(this).apply { adjustViewBounds = true }
@@ -62,11 +74,33 @@ class MainActivity : Activity() {
             addView(text(22f).apply { text = "Phone Look ${BuildConfig.VERSION_NAME}" })
             addView(text(14f).apply {
                 text = "Takes one screenshot each time you tap Allow on its question, and never otherwise. " +
-                    "This version keeps the picture on the phone: it has no network access."
+                    "A picture your server asked for goes to that server and nowhere else."
             })
-            for (v in listOf<View>(status, service, notices, ask, results, picture, forget)) addView(v, MATCH_PARENT, WRAP_CONTENT)
+            for (v in listOf<View>(status, service, notices, server, unpair, ask, results, picture, forget)) addView(v, MATCH_PARENT, WRAP_CONTENT)
         }
         setContentView(ScrollView(this).apply { addView(column) })
+        pairFrom(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pairFrom(intent)
+    }
+
+    /** A pairing link was opened. Nothing is stored until the owner confirms the server's name. */
+    private fun pairFrom(intent: Intent?) {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        intent.data = null                                   // a rotation must not ask again
+        val s = try { Server.parse(link) } catch (e: Exception) {
+            AlertDialog.Builder(this).setTitle("That pairing link could not be read")
+                .setMessage(e.message ?: e.javaClass.simpleName).setPositiveButton("OK", null).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("Pair with ${s.host}?")
+            .setMessage("A session on ${s.host} will be able to ASK to see this phone's screen. Each time, this phone " +
+                "shows a question, and one screenshot is taken and sent there only if you tap Allow.")
+            .setPositiveButton("Pair") { _, _ -> CaptureService.pair(this, s); draw() }
+            .setNegativeButton("Cancel", null).show()
     }
 
     override fun onResume() {
@@ -94,6 +128,14 @@ class MainActivity : Activity() {
         service.visibility = if (on) View.GONE else View.VISIBLE
         notices.visibility = if (mayNotify) View.GONE else View.VISIBLE
         ask.isEnabled = on && mayNotify
+
+        val s = CaptureService.paired(this)
+        server.text = when {
+            s == null -> "Not paired. To pair: on this phone, open the pairing page your server serves at /phonelook/pair and tap its button."
+            !on -> "Paired with ${s.host}. It cannot ask while the service is off."
+            else -> "Paired with ${s.host}. ${CaptureService.state}"
+        }
+        unpair.visibility = if (s == null) View.GONE else View.VISIBLE
 
         val lines = CaptureService.results(this).read()
         results.text = if (lines.isEmpty()) "No requests yet." else "Requests, newest first:\n\n" + lines.joinToString("\n\n")

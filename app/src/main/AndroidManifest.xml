@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The question "may I look?" is a notification. There is no INTERNET
-         permission: this version cannot send anything anywhere. -->
+    <!-- The question "may I look?" is a notification. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To the one server this phone was paired with, and nowhere else: to
+         collect its questions, and to send it a picture after a tap on Allow. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="false"
@@ -18,6 +20,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The pairing link from the server's pairing page. Always confirmed on screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="phonelook" android:host="pair" />
             </intent-filter>
         </activity>
 
