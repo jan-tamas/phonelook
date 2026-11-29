@@ -36,7 +36,8 @@ could have: it is sent no events from other apps, may not read window
 content, and performs no gestures (`app/src/main/res/xml/capture_service.xml`).
 
 An app that blocks screenshots (banking apps, password managers) is not
-captured: Android refuses, and the app says so.
+captured: Android blacks its window out, and the picture shows only what else
+was on screen (tried on a Pixel 7a with Android 17, 0.1.0).
 
 Android's Advanced Protection, when switched on, is reported to allow
 accessibility services only to declared accessibility tools. Phone Look is not
