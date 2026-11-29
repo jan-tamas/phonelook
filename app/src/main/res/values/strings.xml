@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Phone Look</string>
+    <string name="capture_label">Phone Look: one screenshot, after you tap Allow</string>
+    <string name="capture_description">Lets Phone Look take ONE picture of the screen each time you tap Allow on its notification. It never takes a picture without that tap. It does not read what is on the screen, receives nothing from other apps, and performs no actions.</string>
+</resources>

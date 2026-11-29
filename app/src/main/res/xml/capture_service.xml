@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one thing this service is for: canTakeScreenshot. It asks for events
+     from this app's own package only, so it is sent nothing about any other
+     app, and it may not read window content or perform gestures. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="false"
+    android:canTakeScreenshot="true"
+    android:notificationTimeout="1000"
+    android:description="@string/capture_description"
+    android:packageNames="net.tamasoft.phonelook" />
