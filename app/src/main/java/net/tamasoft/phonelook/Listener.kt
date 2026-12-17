@@ -1,5 +1,6 @@
 package net.tamasoft.phonelook
 
+import net.tamasoft.phonelook.core.Look
 import net.tamasoft.phonelook.core.Server
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -15,7 +16,7 @@ import java.net.URL
  * a stop followed at once by a start can never leave two loops behind.
  */
 class Listener(private val server: Server,
-               private val onQuestion: (String) -> Unit,
+               private val onQuestion: (String, String?) -> Unit,
                private val onState: (String) -> Unit) {
     @Volatile private var running = true
     @Volatile private var open: HttpURLConnection? = null
@@ -42,9 +43,11 @@ class Listener(private val server: Server,
                 c.readTimeout = 70_000            // the server holds a request for 50 s
                 when (val code = c.responseCode) {
                     200 -> {
-                        val id = JSONObject(c.inputStream.bufferedReader().use { it.readText() }).getString("id")
+                        val q = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                        val id = q.getString("id")
+                        val who = Look.asker(if (q.isNull("who")) null else q.optString("who"))
                         pause = FIRST_PAUSE_MS
-                        if (running) { onState("Listening to ${server.host}."); onQuestion(id) }
+                        if (running) { onState("Listening to ${server.host}."); onQuestion(id, who) }
                     }
                     204 -> { pause = FIRST_PAUSE_MS; if (running) onState("Listening to ${server.host}.") }
                     401, 403, 404 -> {

@@ -15,8 +15,9 @@ there, and nowhere else, after a tap on Allow.
 1. Something asks for a look: the paired server, or the app's own test button.
    The app listens to the server only while the phone is unlocked with its
    screen on; locked, it is not connected at all.
-2. A notification appears: *Show your screen to <server>?* with **Allow** and
-   **Not now**.
+2. A notification appears: *Show your screen to <assistant>?* with **Allow** and
+   **Not now**. It names the assistant the server says is asking, or the
+   server itself if it does not say.
    From the lock screen, Allow asks for the unlock first. Unanswered for a
    minute, the question goes away and nothing is taken.
 3. One second after a tap on Allow, the screen is captured once, scaled to at

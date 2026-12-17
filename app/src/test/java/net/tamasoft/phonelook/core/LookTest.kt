@@ -31,6 +31,16 @@ class LookTest {
         assertEquals("29. 11. 18:05:09 test: you said no", Look.line(at, false, Outcome.Denied, zone = prague))
     }
 
+    @Test fun theQuestionNamesTheAgentOrElseTheServer() {
+        assertEquals("Show your screen to Antigravity?", Look.question(Look.asker("Antigravity"), "my.server"))
+        assertEquals("Show your screen to my.server?", Look.question(Look.asker(null), "my.server"))
+        assertEquals(null, Look.asker(" \n "))
+        assertEquals("Codex", Look.asker(" Co\ndex "))
+        assertEquals(40, Look.asker("x".repeat(99))!!.length)
+        assertEquals("Codex (my.server)", Look.forWhom("Codex", "my.server"))
+        assertEquals("my.server", Look.forWhom(null, "my.server"))
+    }
+
     @Test fun everyOutcomeHasTheNameTheServerKnows() {
         assertEquals(listOf("taken", "refused", "denied", "unanswered", "locked"),
             listOf(Outcome.Taken(1, 1, 1, 1, 1), Outcome.Refused("x"), Outcome.Denied, Outcome.Unanswered, Outcome.Locked)

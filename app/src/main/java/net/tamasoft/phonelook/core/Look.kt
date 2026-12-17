@@ -62,11 +62,21 @@ object Look {
         return dark >= pixels.size * share
     }
 
+    /** Who a question is from: the agent's name as the server gave it, cleaned; null if it gave none. */
+    fun asker(who: String?): String? =
+        who?.filter { !it.isISOControl() }?.trim()?.take(40)?.trim()?.ifEmpty { null }
+
+    /** The question's title: the agent by name, or the server when it did not say who. */
+    fun question(who: String?, host: String): String = "Show your screen to ${who ?: host}?"
+
+    /** For whom, in the list the app shows. */
+    fun forWhom(who: String?, host: String): String = if (who == null) host else "$who ($host)"
+
     private val clock = DateTimeFormatter.ofPattern("d. M. HH:mm:ss")
 
     /**
      * One line of the list the app shows: when, for whom ([asker]: the
-     * server's name, or null for the app's own test button), whether the
+     * agent and the server, or null for the app's own test button), whether the
      * phone was locked, what came of it, and [note] if sending it failed.
      */
     fun line(at: Instant, locked: Boolean, outcome: Outcome, asker: String? = null, note: String? = null,

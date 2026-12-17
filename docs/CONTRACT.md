@@ -24,8 +24,10 @@ soon as it returns. The server holds it open (the app waits up to 70 seconds;
 hold for less) and answers
 
 - `204` when nobody asked, or
-- `200` with `{"id": "…"}` when someone asks to see the screen. The `id`
-  names the question and comes back with its answer. Hand a question out once.
+- `200` with `{"id": "…", "who": "…"}` when someone asks to see the screen. The `id`
+  names the question and comes back with its answer. `who` (optional, at most 40 characters) is the
+  assistant that asks, and the question on the phone names it; without it the
+  question names the server. Hand a question out once.
 
 `401`, `403` or `404` tell the app it is not known there; it says so on its
 screen and tries again a minute later. On any other failure it tries again

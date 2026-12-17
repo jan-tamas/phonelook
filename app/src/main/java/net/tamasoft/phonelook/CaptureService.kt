@@ -48,7 +48,7 @@ class CaptureService : AccessibilityService() {
     private val work = Executors.newSingleThreadExecutor()
 
     /** The question on screen now, if any: only an answer carrying its number counts. */
-    private class Question(val number: Int, val remote: String?, val server: Server?)
+    private class Question(val number: Int, val remote: String?, val server: Server?, val who: String?)
     private var asked: Question? = null
     private var counter = 0
     private var listener: Listener? = null
@@ -88,7 +88,7 @@ class CaptureService : AccessibilityService() {
         val want = server != null && awake
         if (want && listener == null) {
             state = "Connecting to ${server!!.host}…"
-            listener = Listener(server, { id -> main.post { ask(id, server) } }, { s -> state = s; changed() }).also { it.start() }
+            listener = Listener(server, { id, who -> main.post { ask(id, server, who) } }, { s -> state = s; changed() }).also { it.start() }
         } else if (!want) {
             listener?.stop(); listener = null
             state = if (server == null) "Not paired with a server." else "Not listening while the phone is locked."
@@ -107,9 +107,9 @@ class CaptureService : AccessibilityService() {
         main.postDelayed({ ask(null, null) }, delayMs)
     }
 
-    private fun ask(remote: String?, server: Server?) {
+    private fun ask(remote: String?, server: Server?, who: String? = null) {
         val nm = getSystemService(NotificationManager::class.java)
-        val q = Question(++counter, remote, server)
+        val q = Question(++counter, remote, server, who)
         when {
             asked != null -> { finish(q, Outcome.Refused("another question is already on the phone's screen")); return }
             locked() -> { finish(q, Outcome.Locked); return }
@@ -130,9 +130,9 @@ class CaptureService : AccessibilityService() {
         val no = Notification.Action.Builder(null, "Not now", answer(AnswerReceiver.DENY, 2)).build()
         nm.notify(NOTICE, Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notice)
-            .setContentTitle(if (server == null) "Take one screenshot? (test)" else "Show your screen to ${server.host}?")
+            .setContentTitle(if (server == null) "Take one screenshot? (test)" else Look.question(who, server.host))
             .setContentText(if (server == null) "Of whatever is on screen a second after you tap Allow. It stays on the phone."
-                            else "One screenshot, of whatever is on screen a second after you tap Allow.")
+                            else "Asked from ${server.host}. One screenshot, of whatever is on screen a second after you tap Allow.")
             .setCategory(Notification.CATEGORY_STATUS)
             .setDeleteIntent(answer(AnswerReceiver.DENY, 3))
             .addAction(allow).addAction(no)
@@ -201,7 +201,7 @@ class CaptureService : AccessibilityService() {
                 Listener.send(q.server, q.remote, outcome.wire(), (outcome as? Outcome.Refused)?.why,
                     taken?.let { "${it.screenWidth}x${it.screenHeight}" }, taken?.black == true, jpeg)
             }
-            results(this).add(Look.line(at, wasLocked, outcome, q.server?.host, note))
+            results(this).add(Look.line(at, wasLocked, outcome, q.server?.let { Look.forWhom(q.who, it.host) }, note))
             changed()
         }
     }
